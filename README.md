@@ -41,7 +41,7 @@ DocLens 是一个命令行工具，它：
 JDK 17 或更高版本（开发环境为 JDK 25）。
 
 ```bash
-git clone https://github.com/<your-name>/doclens.git
+git clone https://github.com/wxy/doclens.git
 cd doclens
 ```
 
