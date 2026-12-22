@@ -1,0 +1,67 @@
+name: Deploy Report to Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'src/**'
+      - 'build.sh'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build
+        run: ./build.sh
+
+      - name: Regenerate report
+        run: |
+          java -jar build/doclens.jar doctor \
+            --corpus ./corpus \
+            --eval ./eval/cases.tsv \
+            --html docs/report.html \
+            --out docs/report.txt
+
+      - name: Regenerate demo image
+        run: |
+          java -Djava.awt.headless=true -jar build/doclens.jar demo \
+            --corpus ./corpus \
+            --eval ./eval/cases.tsv \
+            --png docs/demo.png \
+            --title "DocLens — RAG 检索质量体检"
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
