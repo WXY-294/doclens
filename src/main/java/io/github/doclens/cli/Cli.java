@@ -118,7 +118,7 @@ public final class Cli {
         Map<String, Evaluator.Report> reports = new LinkedHashMap<>();
         reports.put("稀疏召回 (BM25)", Evaluator.evaluate("稀疏召回 (BM25)", cases,
                 pipeline.scorer(Pipeline.Stage.SPARSE), 10));
-        reports.put("稠密召回 (Vector)", Evaluator.evaluate("稠密召回 (Vector)", cases,
+        reports.put("哈希向量 (Hashing Trick)", Evaluator.evaluate("哈希向量 (Hashing Trick)", cases,
                 pipeline.scorer(Pipeline.Stage.DENSE), 10));
         reports.put("混合召回 (RRF)", Evaluator.evaluate("混合召回 (RRF)", cases,
                 pipeline.scorer(Pipeline.Stage.HYBRID), 10));
@@ -221,7 +221,7 @@ public final class Cli {
             List<Evaluator.Report> stageReports = new ArrayList<>();
             stageReports.add(Evaluator.evaluate("稀疏召回 (BM25)", cases,
                     pipeline.scorer(Pipeline.Stage.SPARSE), 10));
-            stageReports.add(Evaluator.evaluate("稠密召回 (Vector)", cases,
+            stageReports.add(Evaluator.evaluate("哈希向量 (Hashing Trick)", cases,
                     pipeline.scorer(Pipeline.Stage.DENSE), 10));
             stageReports.add(Evaluator.evaluate("混合召回 (RRF)", cases,
                     pipeline.scorer(Pipeline.Stage.HYBRID), 10));

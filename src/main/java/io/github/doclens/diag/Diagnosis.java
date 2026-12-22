@@ -99,10 +99,10 @@ public final class Diagnosis {
 
         if (sparseHit < 0.7) {
             bottlenecks.add(String.format("BM25 召回偏弱：Top-5 命中率仅 %.1f%%", sparseHit * 100));
-            recommendations.add("补齐领域同义词/别名映射，或提高稠密召回权重，让语义泛化补足术语不匹配");
+            recommendations.add("补齐领域同义词/别名映射，或接入语义向量/重排，补足术语不匹配");
         }
 
-        // ── 环节 3：稠密召回的增益 ────────────────────────────────────────
+        // ── 环节 3：哈希向量召回的增益 ──────────────────────────────────────
         double hybridHit = hitRate(cases, hybridRanked);
         double gain = hybridHit - sparseHit;
         stages.add(new Stage(
@@ -111,7 +111,7 @@ public final class Diagnosis {
                 String.format("%.1f%% / %+.1f%%", hybridHit * 100, gain * 100),
                 gain > 0.02 ? "✅ 融合有效" : (hybridHit >= sparseHit ? "— 无退化" : "⚠ 出现退化"),
                 gain > 0.02
-                        ? "稠密召回补足了稀疏召回的缺口，RRF 融合策略有效"
+                        ? "哈希向量召回补足了稀疏召回的缺口，RRF 融合策略有效"
                         : "混合召回未带来增益，说明两路召回的误差高度相关（很可能是分词或语料本身的问题）"));
 
         if (gain > 0.02) {

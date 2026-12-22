@@ -17,7 +17,7 @@ import java.util.Set;
  *
  * <p>设计要点是 <b>可注入任意召回源</b>：通过 {@link Scorer} 函数接口，
  * 同一个评测器既能评估「稀疏召回 + 重排」的完整链路，也能单独评估
- * 「只有稀疏召回」或「只有稠密召回」—— 这正是做消融实验的基础。
+ * 「只有稀疏召回」或「只有哈希向量召回」—— 这正是做消融实验的基础。
  *
  * <p>评测集分为两类用例：
  * <ul>
@@ -181,7 +181,7 @@ public final class Evaluator {
     }
 
     /**
-     * 构造一个基于稠密召回的评测打分函数。
+     * 构造一个基于哈希向量召回的评测打分函数。
      */
     public static Scorer denseScorer(HybridRetriever retriever) {
         return (query, topK) -> docLevelRanking(retriever.retrieveDense(query, topK * 3), topK);

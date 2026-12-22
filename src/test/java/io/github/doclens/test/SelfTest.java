@@ -145,8 +145,8 @@ public final class SelfTest {
 
         VectorIndex index = new VectorIndex(chunks, tokenizer);
         List<ScoredChunk> results = index.search("外部知识接入", 3);
-        check("向量检索返回结果", !results.isEmpty());
-        check("向量检索命中语义相近块", results.stream().anyMatch(r -> r.docId().equals("c")));
+        check("哈希向量检索返回结果", !results.isEmpty());
+        check("哈希向量检索命中词面相近块", results.stream().anyMatch(r -> r.docId().equals("c")));
         check("向量维度为 4096", index.dimension() == 4096);
     }
 
