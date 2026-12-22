@@ -1,0 +1,63 @@
+# DocLens 评测集
+# 格式: id | query | relevant_doc_id | category
+# 相关文档 id 相对于 --corpus 目录；留空表示「语料中确实没有答案」。
+#
+# 类别说明:
+#   术语精确型  —— 查询含专有名词/参数名/英文术语，考验稀疏检索
+#   语义泛化型  —— 查询用口语描述，文档用书面语，考验稠密检索
+#   多条件型    —— 查询含多个限定条件，考验重排的覆盖率特征
+#   无答案型    —— 语料中确无答案。相关文档留空，评测器会统计「过度自信率」：
+#                  即系统在这些本该拒答的问题上，是否仍然高置信度地给出了检索结果。
+
+q001 | BM25 的 k1 参数应该设多少 | bm25.md | 术语精确型
+q002 | k1 词频饱和参数的默认值 | bm25.md | 术语精确型
+q003 | 长度归一化 b 参数的作用 | bm25.md | 术语精确型
+q004 | 倒排索引怎么实现 | bm25.md | 术语精确型
+q005 | 什么是 RAG 检索增强生成 | rag-guide.md | 术语精确型
+q006 | 文档解析阶段为什么会出问题 | rag-guide.md | 语义泛化型
+q007 | 怎么让模型少说胡话 | rag-guide.md | 语义泛化型
+q008 | 怎么减少模型编造内容 | rag-guide.md | 语义泛化型
+q009 | 企业内部文档怎么接入大模型 | rag-guide.md | 语义泛化型
+q010 | 召回率 是什么意思 | evaluation.md | 术语精确型
+q011 | Recall@K 怎么计算 | evaluation.md | 术语精确型
+q012 | 第一个正确结果排名的倒数指标 | evaluation.md | 语义泛化型
+q013 | NDCG 折损累积增益公式 | evaluation.md | 术语精确型
+q014 | 怎么用大模型给回答打分 | evaluation.md | 语义泛化型
+q015 | 评测数据集要多少条用例才够用 | evaluation.md | 语义泛化型
+q016 | 块大小设置多大合适 | chunking.md | 语义泛化型
+q017 | chunkSize 扫描实验怎么做 | chunking.md | 术语精确型
+q018 | 文本块重叠度设多少 | chunking.md | 语义泛化型
+q019 | 固定长度切分和递归切分有什么区别 | chunking.md | 术语精确型
+q020 | 为什么切分比换模型更重要 | chunking.md | 语义泛化型
+q021 | 重排模型有哪些特征 | reranking.md | 术语精确型
+q022 | 交叉编码器和双编码器的区别 | reranking.md | 术语精确型
+q023 | 词项覆盖率 怎么算 | reranking.md | 语义泛化型
+q024 | 为什么重排要配评测 | reranking.md | 语义泛化型
+q025 | 融合两路召回结果用什么方法 | vector-retrieval.md | 语义泛化型
+q026 | RRF 融合公式是什么 | vector-retrieval.md | 术语精确型
+q027 | 哈希技巧 怎么映射向量维度 | vector-retrieval.md | 语义泛化型
+q028 | 为什么余弦相似度可以退化成点积 | vector-retrieval.md | 术语精确型
+q029 | 上下文预算是多少字符合适 | rag-guide.md | 多条件型
+q030 | 端到端延迟 怎么优化 | engineering.md | 多条件型
+q031 | 语义缓存 怎么设计 | engineering.md | 术语精确型
+q032 | 增量索引 幽灵文档问题 | engineering.md | 语义泛化型
+q033 | RAG 提示注入 怎么防护 | engineering.md | 术语精确型
+q034 | 重排 超时 降级 策略 | engineering.md | 多条件型
+q035 | 中文分词 为什么要用 bigram | tokenization.md | 术语精确型
+q036 | 停用词 要不要过滤 | tokenization.md | 语义泛化型
+q037 | 中英文混排 分词 怎么处理 | tokenization.md | 语义泛化型
+q038 | 大小写归一化 在哪里做 | tokenization.md | 术语精确型
+q039 | 忠实度 怎么评估 | evaluation.md | 语义泛化型
+q040 | 消融实验 要怎么做 | evaluation.md | 术语精确型
+q041 | 词频饱和 是什么意思 | bm25.md | 语义泛化型
+q042 | 逆文档频率 计算公式 | bm25.md | 术语精确型
+q043 | RRF 的 k 值 60 是怎么来的 | vector-retrieval.md | 术语精确型
+q044 | 文档更新后 缓存怎么失效 | engineering.md | 多条件型
+q045 | 切分 过短块占比 指标 | chunking.md | 术语精确型
+q046 | 流式输出 降低感知延迟 | engineering.md | 语义泛化型
+q047 | 无答案 怎么办 | evaluation.md | 语义泛化型
+q048 | 如何配置 Kubernetes 集群 |  | 无答案型
+q049 | 区块链智能合约部署流程 |  | 无答案型
+q050 | 训练一个 BERT 模型需要多少标注数据 |  | 无答案型
+q051 | 怎样给 PostgreSQL 配置主从复制 |  | 无答案型
+q052 | React 项目怎么接入微前端 |  | 无答案型
