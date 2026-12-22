@@ -16,7 +16,7 @@ import java.util.stream.Stream;
  * 语料与评测集的加载器。
  *
  * <p>评测集采用极简的 TSV 格式（制表符分隔），不引入 JSON/YAML 依赖，
- * 让项目保持零第三方依赖这一特性。格式为：
+ * 这样评测集可以直接在表格工具里编辑。格式为：
  *
  * <pre>
  *   # id | query | relevant_doc_id | category

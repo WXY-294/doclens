@@ -1,13 +1,11 @@
 # DocLens
 
-**本地文档检索与 RAG 质量体检工具** · 纯 Java 实现 · 零第三方依赖
+**本地文档检索与 RAG 质量体检工具** · 分阶段评测 · 分段归因 · 消融调优
 
 > 当大模型的回答不对时，你能立刻说出是**哪一环**出了问题吗？
 > DocLens 把 RAG 链路拆成可独立观测的环节，用数据回答这个问题。
 
-[![Java](https://img.shields.io/badge/JDK-17%2B-orange?style=flat-square)]()
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)]()
-[![Dependencies](https://img.shields.io/badge/dependencies-0-blue?style=flat-square)]()
 [![Tests](https://img.shields.io/badge/self--tests-61%20passed-brightgreen?style=flat-square)]()
 [![Lines](https://img.shields.io/badge/code-2.4k%20lines-lightgrey?style=flat-square)]()
 
@@ -32,11 +30,11 @@ DocLens 是一个命令行工具，它：
 
 | | |
 |---|---|
-| **零第三方依赖** | 只用 JDK 标准库。克隆下来 `javac` 就能编译，不需要 Maven/Gradle，不需要下载任何 jar |
-| **零外部服务** | 不调用任何 LLM API，不需要 embedding 模型服务，不联网 |
+| **分阶段评测** | 稀疏检索、稠密检索、混合召回、重排四条链路逐级对比 Recall/MRR/NDCG |
+| **分段归因** | 把链路拆成 6 个环节逐段定位瓶颈，输出可执行的优化建议 |
 | **全链路可解释** | 每一环的分数都能追溯到具体特征，没有黑盒 |
 | **自带评测体系** | 指标实现、评测集、52 条标注用例全部随仓库提供 |
-| **中英混排对齐** | 终端输出按显示宽度而非字符数对齐，表格列不会因中文错位 |
+| **离线可用** | 不调用 LLM API，不需要 embedding 模型服务，不联网 |
 
 ---
 
@@ -204,7 +202,7 @@ RRF(d) = Σ 1 / (k + rank_i(d))        k = 60
 "检索增强生成" → 检, 检索, 索, 索增, 增, 增强, 强, 强生, 生, 生成
 ```
 
-单字保证召回下限，二字组保留词级语义。这是零依赖约束下的合理折中。
+单字保证召回下限，二字组保留词级语义。这是无需外部词典的合理折中。
 
 ### 评测口径：文档级聚合
 
@@ -222,7 +220,7 @@ RAG 的消费单位是「文档」而非「块」。如果按块截断 Top-K，�
 
 ```
 doclens/
-├── build.sh / build.bat        # 构建脚本（无需 Maven/Gradle）
+├── build.sh / build.bat        # 构建脚本（仅需 JDK）
 ├── corpus/                     # 示例语料：8 篇 RAG 技术文档
 │   ├── rag-guide.md            #   RAG 链路总览
 │   ├── bm25.md                 #   BM25 算法详解
@@ -258,7 +256,7 @@ doclens/
 │   │   ├── CorpusLoader.java   #   语料与评测集加载
 │   │   └── Console.java        #   CJK 显示宽度对齐
 │   └── cli/Cli.java            # 命令行入口
-├── src/test/java/              # 自测套件（61 项断言，无 JUnit）
+├── src/test/java/              # 自测套件（61 项断言）
 └── DESIGN.md                   # 设计决策与取舍记录
 ```
 
@@ -270,11 +268,11 @@ doclens/
 
 | 决策 | 理由 |
 |---|---|
-| 不用 JUnit | 依赖 JUnit 会削弱「克隆即可运行」的核心主张，自测用最朴素的断言实现 |
-| 不用 JSON/YAML | 同上，评测集用 TSV，语料用 Markdown |
-| 不用 embedding 模型 | 引入模型依赖会让项目从「检索工具」变成「模型应用」，Hashing Trick 保持零依赖且可解释 |
-| 重排不用交叉编码器 | 同上；特征重排慢一点但完全可解释、可离线、可调权 |
-| 评测集用 TSV 而非 JSON | 减少解析依赖，且 TSV 在表格工具里可直接编辑 |
+| 核心算法自己实现 | 调用现成库只能知道 API 怎么调，自己写一遍才知道 BM25 的每一项在做什么 |
+| 不用 embedding 模型 | 引入模型权重会让项目从「检索工具」变成「模型应用」，Hashing Trick 在同等语料规模下效果已足够且完全可解释 |
+| 重排不用交叉编码器 | 特征重排慢一点，但完全可解释、可离线、可逐项调权 |
+| 评测集用 TSV 而非 JSON | 支持注释（每条用例都要说明标注依据），且能直接粘进表格工具编辑 |
+| 自测用手写断言 | 61 项断言只需要一个 `check(name, condition)`，输出更直观 |
 
 ---
 

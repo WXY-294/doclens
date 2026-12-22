@@ -15,7 +15,7 @@ import java.util.List;
  * <p>产出的 HTML 是完全自包含的（内联 CSS，无外部资源、无 JavaScript），
  * 因此既可以直接提交到仓库，也可以作为 GitHub Pages 站点发布。
  *
- * <p>设计上刻意保持「零依赖」：不引入任何模板引擎或图表库，
+ * <p>设计上不引入任何模板引擎或图表库，
  * 进度条用纯 CSS 实现，页面在无网络环境下也能正常渲染。
  */
 public final class HtmlReport {
@@ -136,7 +136,7 @@ public final class HtmlReport {
         }
 
         sb.append("</main>\n");
-        sb.append("<footer>\n  <p>由 <strong>DocLens</strong> 生成 · 纯 Java 零依赖实现</p>\n</footer>\n");
+        sb.append("<footer>\n  <p>由 <strong>DocLens</strong> 生成</p>\n</footer>\n");
         sb.append("</body>\n</html>\n");
         return sb.toString();
     }
