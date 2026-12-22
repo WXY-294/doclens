@@ -47,7 +47,7 @@ DocLens 是一个命令行工具，它：
 JDK 17 或更高版本（开发环境为 JDK 25）。
 
 ```bash
-git clone https://github.com/wxy/doclens.git
+git clone https://github.com/WXY-294/doclens.git
 cd doclens
 ```
 
@@ -92,7 +92,7 @@ java -jar build/doclens.jar doctor --corpus ./corpus --eval ./eval/cases.tsv --h
 java -jar build/doclens.jar demo --corpus ./corpus --eval ./eval/cases.tsv --png demo.png
 ```
 
-仓库里已经有一份生成好的报告：[`docs/report.html`](docs/report.html)（[在线查看](https://wxy.github.io/doclens/report.html)）。
+仓库里已经有一份生成好的报告：[`docs/report.html`](docs/report.html)（[在线查看](https://wxy-294.github.io/doclens/report.html)）。
 
 ---
 
