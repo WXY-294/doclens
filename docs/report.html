@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocLens 体检报告</title>
+<style>
+:root {
+  --bg: #0d1117;
+  --surface: #161b22;
+  --border: #30363d;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --accent: #58a6ff;
+  --good: #3fb950;
+  --warn: #d29922;
+  --error: #f85149;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+               "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  line-height: 1.65;
+}
+.hero {
+  padding: 48px 32px 36px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, #161b22 0%, #0d1117 100%);
+}
+.badge {
+  display: inline-block;
+  padding: 3px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+.hero h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: .2px; }
+.subtitle { margin: 0; color: var(--muted); font-size: 15px; }
+main { max-width: 1080px; margin: 0 auto; padding: 28px 32px 56px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 22px 24px;
+  margin-bottom: 22px;
+}
+.card h2 { margin: 0 0 16px; font-size: 18px; }
+.meta-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.meta-item {
+  background: #0d1117;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 600; font-size: 13px; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+tbody tr:last-child td { border-bottom: none; }
+td.num { font-variant-numeric: tabular-nums; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+td.strong { color: var(--good); font-weight: 600; }
+td.label { font-weight: 600; }
+.note { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+.stages { display: grid; gap: 12px; }
+.stage { border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; background: #0d1117; }
+.stage-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.stage-name { font-weight: 600; }
+.verdict { font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border); }
+.verdict.good { color: var(--good); border-color: rgba(63,185,80,.4); }
+.verdict.warn { color: var(--warn); border-color: rgba(210,153,34,.4); }
+.verdict.neutral { color: var(--muted); }
+.stage-metric { margin-top: 8px; font-size: 12px; color: var(--muted); }
+.stage-value { margin-top: 4px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 14px; }
+.stage-note { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.issues, .recs { margin: 0; padding-left: 22px; }
+.issues li, .recs li { margin-bottom: 8px; }
+.issues li::marker { color: var(--warn); }
+.recs li::marker { color: var(--good); }
+footer { border-top: 1px solid var(--border); padding: 22px 32px; text-align: center; color: var(--muted); font-size: 13px; }
+footer strong { color: var(--accent); }
+@media (max-width: 720px) {
+  main { padding: 20px 16px 40px; }
+  .hero { padding: 34px 18px 26px; }
+  .hero h1 { font-size: 23px; }
+  table { font-size: 12px; }
+  th, td { padding: 8px 6px; }
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="badge">DocLens</div>
+  <h1>DocLens 体检报告</h1>
+  <p class="subtitle">本地文档检索与 RAG 质量体检报告</p>
+</header>
+<main>
+<section class="card">
+  <h2>评测配置</h2>
+  <div class="meta-grid">
+    <div class="meta-item">语料：8 篇文档 / 338 个块</div>
+    <div class="meta-item">切分策略：RECURSIVE</div>
+    <div class="meta-item">chunkSize：500</div>
+    <div class="meta-item">评测用例：52 条（可答 47 / 无答案 5）</div>
+  </div>
+</section>
+<section class="card">
+  <h2>分阶段指标对比</h2>
+  <table>
+    <thead>
+      <tr><th>链路</th><th>R@1</th><th>R@3</th><th>R@5</th><th>R@10</th><th>MRR@5</th><th>NDCG@10</th><th>过度自信率</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="label">稀疏召回 (BM25)</td><td class="num">0.745</td><td class="num strong">0.957</td><td class="num">0.979</td><td class="num strong">1.000</td><td class="num">0.838</td><td class="num">0.881</td><td class="num">0.0%</td></tr>
+      <tr><td class="label">稠密召回 (Vector)</td><td class="num strong">0.787</td><td class="num">0.894</td><td class="num">0.957</td><td class="num strong">1.000</td><td class="num">0.853</td><td class="num">0.893</td><td class="num">0.0%</td></tr>
+      <tr><td class="label">混合召回 (RRF)</td><td class="num">0.745</td><td class="num">0.936</td><td class="num strong">1.000</td><td class="num strong">1.000</td><td class="num">0.849</td><td class="num">0.887</td><td class="num">0.0%</td></tr>
+      <tr><td class="label">混合 + 重排</td><td class="num">0.766</td><td class="num">0.915</td><td class="num strong">1.000</td><td class="num strong">1.000</td><td class="num strong">0.862</td><td class="num strong">0.897</td><td class="num">0.0%</td></tr>
+    </tbody>
+  </table>
+  <p class="note">绿色为该列最优值。R@1 / R@3 / R@5 / R@10 为 Recall@K，衡量相关文档在 Top-K 内的覆盖比例；MRR@5 衡量首个正确结果的排名；NDCG@10 对位置加权，反映排序质量；过度自信率越低说明系统越能识别出「语料中无答案」的问题。</p>
+</section>
+<section class="card">
+  <h2>链路体检</h2>
+  <div class="stages">
+    <div class="stage">
+      <div class="stage-head">
+        <span class="stage-name">① 切分粒度</span>
+        <span class="verdict warn">⚠ 偏碎</span>
+      </div>
+      <div class="stage-metric">平均块长 / 过短块占比 / 最长块</div>
+      <div class="stage-value">48 字符 / 82.0% / 197 字符</div>
+      <div class="stage-note">超过 1/4 的块短于 80 字符，语义不完整，容易只命中片段词而丢失主题</div>
+    </div>
+    <div class="stage">
+      <div class="stage-head">
+        <span class="stage-name">② 稀疏召回(BM25)</span>
+        <span class="verdict good">✅ 良好</span>
+      </div>
+      <div class="stage-metric">Top-5 命中率</div>
+      <div class="stage-value">90.4%</div>
+      <div class="stage-note">BM25 能稳定找到相关文档，术语匹配能力充足</div>
+    </div>
+    <div class="stage">
+      <div class="stage-head">
+        <span class="stage-name">③ 混合召回(RRF)</span>
+        <span class="verdict neutral">— 无退化</span>
+      </div>
+      <div class="stage-metric">Top-5 命中率 / 相对稀疏增益</div>
+      <div class="stage-value">90.4% / +0.0%</div>
+      <div class="stage-note">混合召回未带来增益，说明两路召回的误差高度相关（很可能是分词或语料本身的问题）</div>
+    </div>
+    <div class="stage">
+      <div class="stage-head">
+        <span class="stage-name">④ 重排</span>
+        <span class="verdict good">✅ 有效</span>
+      </div>
+      <div class="stage-metric">平均首位命中位置 / 变好 / 变差</div>
+      <div class="stage-value">1.29 → 1.27 / 4 / 2</div>
+      <div class="stage-note">重排把相关文档往前推了，说明特征与相关性方向一致</div>
+    </div>
+    <div class="stage">
+      <div class="stage-head">
+        <span class="stage-name">⑤ 上下文预算</span>
+        <span class="verdict good">✅ 合理</span>
+      </div>
+      <div class="stage-metric">Top-K 送入上下文的估算字符量</div>
+      <div class="stage-value">≈ 49 字符（K=8）</div>
+      <div class="stage-note">上下文规模适中，生成阶段的信息密度合理</div>
+    </div>
+    <div class="stage">
+      <div class="stage-head">
+        <span class="stage-name">⑥ 切分策略对比</span>
+        <span class="verdict neutral">—</span>
+      </div>
+      <div class="stage-metric">各策略产出的块数</div>
+      <div class="stage-value">FIXED=43 RECURSIVE=338 HEADING=89 SENTENCE=420</div>
+      <div class="stage-note">块数越少不等于越好，需结合 Recall@5 一并判断；块数变化剧烈说明策略对内容结构敏感</div>
+    </div>
+  </div>
+</section>
+<section class="card">
+  <h2>识别到的瓶颈</h2>
+  <ol class="issues">
+    <li>切分过碎：短块占比 82.0%</li>
+  </ol>
+</section>
+<section class="card">
+  <h2>优化建议</h2>
+  <ol class="recs">
+    <li>增大 chunkSize（如 500 → 800）或改用 RECURSIVE 策略按语义段落切分，避免碎片化</li>
+  </ol>
+</section>
+</main>
+<footer>
+  <p>由 <strong>DocLens</strong> 生成 · 纯 Java 零依赖实现</p>
+</footer>
+</body>
+</html>
