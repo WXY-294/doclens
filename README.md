@@ -8,6 +8,10 @@
 [![Java](https://img.shields.io/badge/JDK-17%2B-orange?style=flat-square)]()
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)]()
 [![Dependencies](https://img.shields.io/badge/dependencies-0-blue?style=flat-square)]()
+[![Tests](https://img.shields.io/badge/self--tests-61%20passed-brightgreen?style=flat-square)]()
+[![Lines](https://img.shields.io/badge/code-2.4k%20lines-lightgrey?style=flat-square)]()
+
+![DocLens 终端输出](docs/demo.png)
 
 ---
 
@@ -22,6 +26,7 @@ DocLens 是一个命令行工具，它：
 3. **做消融** —— 对比 4 种切分策略、扫描 chunkSize、对比不同召回方式，用数据代替直觉做决策
 4. **调权重** —— 对重排特征做网格搜索，自动找出最优权重组合
 5. **测过度自信** —— 识别「语料里根本没有答案」的问题，统计系统在这些本该拒答的问题上是否仍然高置信度地给出结果
+6. **出报告** —— 一条命令生成自包含的 HTML 报告（可发布为 GitHub Pages），以及带窗口装饰的终端截图
 
 ### 特点
 
@@ -30,7 +35,8 @@ DocLens 是一个命令行工具，它：
 | **零第三方依赖** | 只用 JDK 标准库。克隆下来 `javac` 就能编译，不需要 Maven/Gradle，不需要下载任何 jar |
 | **零外部服务** | 不调用任何 LLM API，不需要 embedding 模型服务，不联网 |
 | **全链路可解释** | 每一环的分数都能追溯到具体特征，没有黑盒 |
-| **自带评测体系** | 指标实现、评测集、50 条标注用例全部随仓库提供 |
+| **自带评测体系** | 指标实现、评测集、52 条标注用例全部随仓库提供 |
+| **中英混排对齐** | 终端输出按显示宽度而非字符数对齐，表格列不会因中文错位 |
 
 ---
 
@@ -78,7 +84,15 @@ java -jar build/doclens.jar ablate --corpus ./corpus --eval ./eval/cases.tsv
 
 # 调参：重排权重网格搜索
 java -jar build/doclens.jar tune --corpus ./corpus --eval ./eval/cases.tsv
+
+# 生成 HTML 报告（自包含单文件，可直接发布为 GitHub Pages）
+java -jar build/doclens.jar doctor --corpus ./corpus --eval ./eval/cases.tsv --html report.html
+
+# 生成终端截图（给 README / 文档用）
+java -jar build/doclens.jar demo --corpus ./corpus --eval ./eval/cases.tsv --png demo.png
 ```
+
+仓库里已经有一份生成好的报告：[`docs/report.html`](docs/report.html)（[在线查看](https://wxy.github.io/doclens/report.html)）。
 
 ---
 
@@ -219,6 +233,10 @@ doclens/
 │   ├── engineering.md           #   工程化实践
 │   └── tokenization.md         #   分词与中文处理
 ├── eval/cases.tsv              # 52 条标注评测用例（47 可答 + 5 无答案）
+├── docs/                       # 生成物（由 CI 自动刷新）
+│   ├── demo.png                #   README 首屏终端截图
+│   ├── report.html             #   自包含 HTML 体检报告（GitHub Pages）
+│   └── report.txt              #   文本版体检报告
 ├── src/main/java/io/github/doclens/
 │   ├── core/                   # 检索内核
 │   │   ├── Tokenizer.java      #   中英文分词（bigram）
@@ -233,9 +251,14 @@ doclens/
 │   │   ├── ScoredDoc.java      #   文档级检索结果
 │   │   └── Evaluator.java      #   评测器、过度自信分析、消融支持
 │   ├── diag/Diagnosis.java     # 分段归因体检
-│   ├── io/CorpusLoader.java    # 语料与评测集加载
+│   ├── render/                 # 报告渲染
+│   │   ├── HtmlReport.java     #   自包含 HTML 报告
+│   │   └── TerminalImage.java  #   终端截图（AWT → PNG）
+│   ├── io/
+│   │   ├── CorpusLoader.java   #   语料与评测集加载
+│   │   └── Console.java        #   CJK 显示宽度对齐
 │   └── cli/Cli.java            # 命令行入口
-├── src/test/java/              # 自测套件（46 项断言，无 JUnit）
+├── src/test/java/              # 自测套件（61 项断言，无 JUnit）
 └── DESIGN.md                   # 设计决策与取舍记录
 ```
 
