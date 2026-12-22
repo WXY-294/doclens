@@ -10,12 +10,16 @@ import io.github.doclens.core.Reranker;
 import io.github.doclens.core.ScoredChunk;
 import io.github.doclens.core.Tokenizer;
 import io.github.doclens.core.VectorIndex;
+import io.github.doclens.diag.Diagnosis;
 import io.github.doclens.eval.EvalCase;
 import io.github.doclens.eval.Evaluator;
 import io.github.doclens.eval.Metrics;
+import io.github.doclens.io.Console;
+import io.github.doclens.render.HtmlReport;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -45,6 +49,8 @@ public final class SelfTest {
         testPipelineEndToEnd();
         testOverConfidence();
         testDocLevelRanking();
+        testConsoleWidth();
+        testHtmlReport();
 
         System.out.println("=".repeat(70));
         System.out.printf("通过 %d 项，失败 %d 项%n", passed, failed);
@@ -258,6 +264,46 @@ public final class SelfTest {
         check("文档级聚合后每篇文档只出现一次", docs.size() == 2);
         check("文档级聚合按最高分排序", docs.get(0).docId().equals("a"));
         check("文档级聚合保留最高分", docs.get(0).score() == 5.0);
+    }
+
+    private static void testConsoleWidth() {
+        check("ASCII 串宽度等于字符数", Console.displayWidth("abc") == 3);
+        check("中文按双列计算", Console.displayWidth("中文") == 4);
+        check("中英混排宽度正确", Console.displayWidth("重排RAG") == 4 + 3);
+        check("全角标点算双列", Console.displayWidth("（）") == 4);
+
+        String padded = Console.padRight("链路", 10);
+        check("右侧补齐到目标显示宽度", Console.displayWidth(padded) == 10);
+        check("补齐后以空格结尾", padded.endsWith("  "));
+
+        String cell = Console.cell("混合召回 (RRF)", 24);
+        check("单元格对齐到固定列宽", Console.displayWidth(cell) == 24);
+
+        // 超过宽度时按显示宽度截断
+        String truncated = Console.truncate("这是一段很长的中文文本内容", 10);
+        check("超宽文本被截断且不超宽", Console.displayWidth(truncated) <= 10);
+        check("截断后带省略号", truncated.endsWith("…"));
+
+        // 中英文混排的截断不应把汉字劈成半个
+        String mixed = Console.truncate("中文abc中文", 7);
+        check("混排截断宽度不超标", Console.displayWidth(mixed) <= 7);
+    }
+
+    private static void testHtmlReport() {
+        Diagnosis.Report diagnosis = Diagnosis.diagnose(
+                List.of(new EvalCase("q1", "测试查询", List.of("a.md"), "类别")),
+                Map.of("q1", List.of("a.md")),
+                Map.of("q1", List.of("a.md")),
+                Map.of("q1", List.of("a.md")),
+                Map.of("FIXED", 1),
+                List.of(new Chunk("a#1", "a", "标题", "a.md", "文本")));
+
+        String html = HtmlReport.render("测试报告", diagnosis, List.of(), List.of("语料：1 篇文档"));
+        check("HTML 报告以 DOCTYPE 开头", html.startsWith("<!DOCTYPE html>"));
+        check("HTML 报告闭合 body/html", html.contains("</body>") && html.contains("</html>"));
+        check("HTML 报告内联样式无外部依赖", !html.contains("<link") && !html.contains("src=\"http"));
+        check("HTML 报告包含标题", html.contains("测试报告"));
+        check("HTML 报告包含语料信息", html.contains("语料：1 篇文档"));
     }
 
     // ── 断言框架 ────────────────────────────────────────────────────────
