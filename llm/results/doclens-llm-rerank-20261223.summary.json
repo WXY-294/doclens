@@ -1,0 +1,92 @@
+{
+  "metadata": {
+    "run_id": "doclens-llm-rerank-20261223",
+    "runner_version": "0.1",
+    "model": "deepseek-flash",
+    "api_base": "https://api.deepseek.com",
+    "created_at": "2026-12-22T17:54:43Z",
+    "repeats": 3,
+    "top_k": 10,
+    "snippet": 300,
+    "temperature": 0.0,
+    "workers": 6,
+    "system_prompt": "你是一个检索结果重排器。\n你会收到一个查询和若干候选文档（id、标题、摘录）。\n请按文档与查询的相关程度从高到低排序。\n只返回 JSON：{\"ranking\": [\"文档id\", ...]}。ranking 必须包含所有候选文档 id，每个 id 只出现一次；不要解释。"
+  },
+  "queries": 47,
+  "baselines": {
+    "hybrid": {
+      "recall@5": 1.0,
+      "mrr@5": 0.8492907801418439,
+      "ndcg@10": 0.8874157010472421
+    },
+    "feature_rerank": {
+      "recall@5": 1.0,
+      "mrr@5": 0.8617021276595744,
+      "ndcg@10": 0.8965790320700803
+    }
+  },
+  "llm": {
+    "mean": {
+      "recall@5": 1.0,
+      "mrr@5": 0.9113475177304964,
+      "ndcg@10": 0.9342255731256368
+    },
+    "stdev": {
+      "recall@5": 0.0,
+      "mrr@5": 0.006142024140315144,
+      "ndcg@10": 0.004533676726072343
+    },
+    "repeats": 3,
+    "per_repeat": [
+      {
+        "recall@5": 1.0,
+        "mrr@5": 0.9078014184397163,
+        "ndcg@10": 0.9316080536474202,
+        "repeat": 1
+      },
+      {
+        "recall@5": 1.0,
+        "mrr@5": 0.9184397163120567,
+        "ndcg@10": 0.93946061208207,
+        "repeat": 2
+      },
+      {
+        "recall@5": 1.0,
+        "mrr@5": 0.9078014184397163,
+        "ndcg@10": 0.9316080536474202,
+        "repeat": 3
+      }
+    ],
+    "coerced": 0,
+    "invalid_responses": 0
+  },
+  "categories": {
+    "多条件型": {
+      "queries": 4,
+      "hybrid_ndcg@10": 0.7654015779112127,
+      "feature_ndcg@10": 0.7654015779112127,
+      "llm_ndcg@10_mean": 0.9077324383928644,
+      "llm_ndcg@10_stdev": 0.0
+    },
+    "术语精确型": {
+      "queries": 22,
+      "hybrid_ndcg@10": 0.8615634351072375,
+      "feature_ndcg@10": 0.9237939008539894,
+      "llm_ndcg@10_mean": 0.9552642125541161,
+      "llm_ndcg@10_stdev": 0.009685582096609085
+    },
+    "语义泛化型": {
+      "queries": 21,
+      "hybrid_ndcg@10": 0.937739812629348,
+      "feature_ndcg@10": 0.8930543988981503,
+      "llm_ndcg@10_mean": 0.9172314051020436,
+      "llm_ndcg@10_stdev": 0.0
+    }
+  },
+  "candidate_counts": {
+    "mean": 8,
+    "relevant_in_candidates": 47,
+    "total": 47,
+    "feature_candidate_set_matches": 47
+  }
+}

@@ -76,6 +76,7 @@ public final class Cli {
         Pipeline pipeline = buildPipeline(docs, opts);
 
         int topK = Integer.parseInt(opts.getOrDefault("k", "5"));
+        int snippetLength = Integer.parseInt(opts.getOrDefault("snippet", "120"));
         List<ScoredChunk> results = pipeline.search(query, topK);
 
         System.out.println();
@@ -90,7 +91,7 @@ public final class Cli {
         for (ScoredChunk result : results) {
             System.out.printf("[%d] %-34s  score=%.4f  (%s)%n",
                     idx++, result.chunk().title(), result.score(), result.chunk().path());
-            System.out.println("     " + truncate(result.chunk().text(), 120));
+            System.out.println("     " + truncate(result.chunk().text(), snippetLength));
             System.out.println();
         }
     }
@@ -529,6 +530,7 @@ public final class Cli {
                 search 额外选项:
                   --query <text>      查询串（必填）
                   --k <n>             返回条数（默认 5）
+                  --snippet <n>       片段预览长度（默认 120）
 
                 doctor 额外选项:
                   --out <file>        把报告写入文本文件

@@ -23,3 +23,8 @@ desktop.ini
 *.log
 *.tmp
 *.bak
+
+# Python（真实模型重排实验）
+__pycache__/
+*.pyc
+.secrets/

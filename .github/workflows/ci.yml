@@ -35,3 +35,16 @@ jobs:
         run: |
           java -jar build/doclens.jar doctor --corpus ./corpus --eval ./eval/cases.tsv --out build/report.txt
           cat build/report.txt
+
+  llm-harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run LLM-rerank harness tests (no API calls)
+        run: python -m unittest llm.test_rerank_ab -v

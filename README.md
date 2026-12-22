@@ -8,7 +8,7 @@
 [![CI](https://github.com/WXY-294/doclens/actions/workflows/ci.yml/badge.svg)](https://github.com/WXY-294/doclens/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
-**English:** an offline CLI that scores and diagnoses a RAG retrieval pipeline stage by stage — chunking, BM25, hashing-vector retrieval, RRF fusion and reranking.
+**English:** an offline CLI that scores and diagnoses a RAG retrieval pipeline stage by stage — chunking, BM25, hashing-vector retrieval, RRF fusion and reranking. An optional harness compares a real-LLM reranker against the handcrafted one.
 
 ![DocLens 终端输出](docs/demo.png)
 
@@ -28,7 +28,8 @@ DocLens 是一个只依赖 JDK 的命令行工具：
 5. **测过度自信**：统计系统在「语料中没有答案」的问题上是否仍高置信度地给出结果
 6. **出报告**：生成自包含 HTML 报告与终端截图
 
-不调用 LLM，不需要 embedding 服务，可完全离线复现。自测 61 项，语料与 52 条标注用例随仓库提供。
+核心评测不调用 LLM，也不需要 embedding 服务，可完全离线复现。自测 61 项，语料与 52 条标注用例随仓库提供。
+另有一个可选的**真实 LLM 重排实验**（`llm/`）；它需要 API key，不影响离线核心。
 
 > 这是一个**检索评测工具**，不包含生成模型。示例结果来自自建的 8 篇技术文档，用于比较不同检索方案，
 > 不是公开 benchmark 上的结论；接入真实语料后再做最终判断。设计取舍见 [DESIGN.md](DESIGN.md)。
@@ -111,6 +112,24 @@ java -jar build/doclens.jar doctor --corpus ./corpus --eval ./eval/cases.tsv --h
 > 示例语料段落较短，RECURSIVE 在段落边界就完成切分，因此 chunkSize 扫描在该语料上不敏感；
 > 换成含长段落的真实语料时，扫描才会显示出差异。
 
+### 真实 LLM 重排（实验）
+
+在同一组 47 条可答用例、同一组 8 篇候选文档上，用 DeepSeek-flash 重排候选文档
+（temperature 0，3 次重复；模型看到标题和 300 字 top-chunk 摘录；候选顺序固定打乱）：
+
+| 排序方式 | Recall@5 | MRR@5 | NDCG@10 |
+|---|---:|---:|---:|
+| 混合召回 (RRF) | 100.0% | 0.849 | 0.887 |
+| 特征重排 | 100.0% | 0.862 | 0.897 |
+| **LLM 重排** | **100.0%** | **0.911 ± 0.006** | **0.934 ± 0.005** |
+
+LLM 重排在这套小语料上把 NDCG@10 从 0.897 提升到 0.934，MRR@5 从 0.862 提升到 0.911；
+141 次调用没有缺失 id、未知 id 或解析失败。提升最大的是多条件型查询（特征重排 0.765 →
+LLM 0.908），但这一类只有 4 条，不能单独当成结论。
+
+这是一个**可选实验**：需要 API key，使用 `llm/rerank_ab.py`，不影响上面的离线核心。
+方法、逐查询结果、prompt 和限制见 [`llm/README.md`](llm/README.md)。
+
 ---
 
 ## 实现要点
@@ -140,6 +159,7 @@ doclens/
 ├── docs/              demo.png / report.html / report.txt（由 CI 刷新）
 ├── src/main/java/     core · eval · diag · render · io · cli
 ├── src/test/java/     SelfTest（61 项）
+├── llm/               rerank_ab.py · test_rerank_ab.py · results/
 ├── build.sh / build.bat
 └── DESIGN.md
 ```
@@ -149,7 +169,8 @@ doclens/
 ## 下一步与边界
 
 - **边界**：只有 8 篇自建文档、52 条自建标注；指标用于方案相对比较。`向量` 是词袋哈希，不是语义 embedding；项目不含生成模块。
-- **下一步**：接入真实 embedding / cross-encoder，换成公开或业务语料重跑，并增加「检索片段 → 回答质量」的生成侧评测。
+- **下一步**：接入真实 embedding，换成公开或业务语料重跑，并增加「检索片段 → 回答质量」的生成侧评测。
+  真实 LLM 重排的初步对照见 [`llm/README.md`](llm/README.md)。
 
 相关项目：[MemoryLayer](https://github.com/WXY-294/memorylayer) · [AgentTrace](https://github.com/WXY-294/agenttrace) · [ServeBench](https://github.com/WXY-294/servebench)
 
