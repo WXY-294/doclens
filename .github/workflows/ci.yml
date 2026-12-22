@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        java: ['17', '21', '25']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ matrix.java }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+
+      - name: Build and run self-tests
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Run evaluation on sample corpus
+        run: |
+          java -jar build/doclens.jar eval --corpus ./corpus --eval ./eval/cases.tsv
+
+      - name: Run diagnosis
+        run: |
+          java -jar build/doclens.jar doctor --corpus ./corpus --eval ./eval/cases.tsv --out build/report.txt
+          cat build/report.txt
