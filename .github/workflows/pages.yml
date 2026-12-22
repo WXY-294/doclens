@@ -31,7 +31,9 @@ jobs:
           java-version: '21'
 
       - name: Build
-        run: ./build.sh
+        run: |
+          chmod +x build.sh
+          ./build.sh
 
       - name: Regenerate report
         run: |
