@@ -8,7 +8,10 @@ import io.github.doclens.core.ScoredChunk;
 import io.github.doclens.diag.Diagnosis;
 import io.github.doclens.eval.EvalCase;
 import io.github.doclens.eval.Evaluator;
+import io.github.doclens.io.Console;
 import io.github.doclens.io.CorpusLoader;
+import io.github.doclens.render.HtmlReport;
+import io.github.doclens.render.TerminalImage;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +55,7 @@ public final class Cli {
                 case "doctor" -> cmdDoctor(opts);
                 case "ablate" -> cmdAblate(opts);
                 case "tune" -> cmdTune(opts);
+                case "demo" -> cmdDemo(opts);
                 default -> {
                     System.err.println("未知命令: " + command);
                     printHelp();
@@ -97,13 +102,18 @@ public final class Cli {
         List<Document> docs = CorpusLoader.loadDocuments(corpus);
         List<EvalCase> cases = CorpusLoader.loadEvalCases(evalFile);
         Pipeline pipeline = buildPipeline(docs, opts);
+        System.out.print(evalReportText(docs, cases, pipeline));
+    }
 
-        System.out.println();
-        System.out.println("评测配置");
-        System.out.println("─".repeat(96));
-        System.out.printf("语料 %d 篇文档 / %d 块 | 策略=%s | chunkSize=%d | 用例 %d 条%n",
+    /** 生成评测报告文本。CLI 与 demo 命令共用，保证两者输出完全一致。 */
+    private static String evalReportText(List<Document> docs, List<EvalCase> cases, Pipeline pipeline) {
+        StringBuilder sb = new StringBuilder();
+        sb.append('\n');
+        sb.append("评测配置\n");
+        sb.append("─".repeat(96)).append('\n');
+        sb.append(String.format("语料 %d 篇文档 / %d 块 | 策略=%s | chunkSize=%d | 用例 %d 条%n",
                 docs.size(), pipeline.chunks().size(), pipeline.strategy(),
-                pipeline.chunkSize(), cases.size());
+                pipeline.chunkSize(), cases.size()));
 
         Map<String, Evaluator.Report> reports = new LinkedHashMap<>();
         reports.put("稀疏召回 (BM25)", Evaluator.evaluate("稀疏召回 (BM25)", cases,
@@ -115,41 +125,43 @@ public final class Cli {
         reports.put("混合+重排", Evaluator.evaluate("混合+重排", cases,
                 pipeline.scorer(Pipeline.Stage.RERANKED), 10));
 
-        System.out.println();
-        System.out.printf("%-24s %10s %10s %10s %10s %10s %10s %12s%n",
-                "链路", "R@1", "R@3", "R@5", "R@10", "MRR@5", "NDCG@10", "过度自信率");
-        System.out.println("─".repeat(96));
+        sb.append('\n');
+        sb.append(String.format("%s %10s %10s %10s %10s %10s %10s %12s%n",
+                Console.cell("链路", 24), "R@1", "R@3", "R@5", "R@10",
+                "MRR@5", "NDCG@10", "过度自信率"));
+        sb.append("─".repeat(96)).append('\n');
         for (Evaluator.Report report : reports.values()) {
-            System.out.printf("%-24s %10s %10s %10s %10s %10s %10s %12s%n",
-                    report.label(),
+            sb.append(String.format("%s %10s %10s %10s %10s %10s %10s %12s%n",
+                    Console.cell(report.label(), 24),
                     fmt(report.recallAt1()), fmt(report.recallAt3()), fmt(report.recallAt5()),
                     fmt(report.recallAt10()), fmt(report.mrrAt5()), fmt(report.ndcgAt10()),
-                    fmt(report.overConfidenceRate()));
+                    fmt(report.overConfidenceRate())));
         }
 
-        // 分类别召回
         Evaluator.Report best = reports.get("混合+重排");
-        System.out.println();
-        System.out.printf("可答用例 %d 条 / 无答案用例 %d 条%n",
-                best.answerableCount(), best.noAnswerCount());
-        System.out.println();
-        System.out.println("分类别 Recall@5（混合+重排）");
-        System.out.println("─".repeat(96));
+        sb.append('\n');
+        sb.append(String.format("可答用例 %d 条 / 无答案用例 %d 条%n",
+                best.answerableCount(), best.noAnswerCount()));
+        sb.append('\n');
+        sb.append("分类别 Recall@5（混合+重排）\n");
+        sb.append("─".repeat(96)).append('\n');
         best.recallByCategory().forEach((cat, value) ->
-                System.out.printf("  %-24s %s%n", cat, fmt(value)));
+                sb.append("  " + Console.cell(cat, 24) + " " + fmt(value) + "\n"));
 
-        System.out.println();
-        System.out.println("过度自信分析（本该拒答的问题上仍高置信度给出结果）");
-        System.out.println("─".repeat(96));
-        System.out.printf("  无答案用例 %d 条，其中 %d 条被判定为过度自信（%.1f%%）%n",
-                best.noAnswerCount(), best.overConfidentCount(), best.overConfidenceRate() * 100);
-        System.out.printf("  置信度阈值（可答用例 top-1 分数中位数）= %.3f%n", best.confidenceThreshold());
+        sb.append('\n');
+        sb.append("过度自信分析（本该拒答的问题上仍高置信度给出结果）\n");
+        sb.append("─".repeat(96)).append('\n');
+        sb.append(String.format("  无答案用例 %d 条，其中 %d 条被判定为过度自信（%.1f%%）%n",
+                best.noAnswerCount(), best.overConfidentCount(), best.overConfidenceRate() * 100));
+        sb.append(String.format("  置信度阈值（可答用例 top-1 分数中位数）= %.3f%n",
+                best.confidenceThreshold()));
         for (Evaluator.CaseResult result : best.details()) {
             if (result.evalCase().relevantDocIds().isEmpty()) {
-                System.out.printf("    [%s] %-30s top1=%s  首条=%s%n",
-                        result.evalCase().id(), truncate(result.evalCase().query(), 28),
+                sb.append(String.format("    [%s] %s top1=%s  首条=%s%n",
+                        result.evalCase().id(),
+                        Console.cell(Console.truncate(result.evalCase().query(), 28), 30),
                         fmt(result.topScore()),
-                        result.rankedDocIds().isEmpty() ? "-" : result.rankedDocIds().get(0));
+                        result.rankedDocIds().isEmpty() ? "-" : result.rankedDocIds().get(0)));
             }
         }
 
@@ -157,16 +169,17 @@ public final class Cli {
         List<Evaluator.CaseResult> misses = best.details().stream()
                 .filter(d -> !d.hit() && !d.evalCase().relevantDocIds().isEmpty()).toList();
         if (!misses.isEmpty()) {
-            System.out.println();
-            System.out.println("未命中用例（Top-10 内未找到相关文档）");
-            System.out.println("─".repeat(96));
+            sb.append('\n');
+            sb.append("未命中用例（Top-10 内未找到相关文档）\n");
+            sb.append("─".repeat(96)).append('\n');
             for (Evaluator.CaseResult miss : misses) {
-                System.out.printf("  [%s] %s  (期望: %s)%n",
+                sb.append(String.format("  [%s] %s  (期望: %s)%n",
                         miss.evalCase().id(), miss.evalCase().query(),
-                        String.join(",", miss.evalCase().relevantDocIds()));
+                        String.join(",", miss.evalCase().relevantDocIds())));
             }
         }
-        System.out.println();
+        sb.append('\n');
+        return sb.toString();
     }
 
     // ── doctor ──────────────────────────────────────────────────────────
@@ -201,6 +214,32 @@ public final class Cli {
             Files.writeString(Paths.get(out), Diagnosis.render(report), StandardCharsets.UTF_8);
             System.out.println("报告已写入: " + out);
         }
+
+        // HTML 报告
+        String htmlOut = opts.get("html");
+        if (htmlOut != null && !htmlOut.isBlank()) {
+            List<Evaluator.Report> stageReports = new ArrayList<>();
+            stageReports.add(Evaluator.evaluate("稀疏召回 (BM25)", cases,
+                    pipeline.scorer(Pipeline.Stage.SPARSE), 10));
+            stageReports.add(Evaluator.evaluate("稠密召回 (Vector)", cases,
+                    pipeline.scorer(Pipeline.Stage.DENSE), 10));
+            stageReports.add(Evaluator.evaluate("混合召回 (RRF)", cases,
+                    pipeline.scorer(Pipeline.Stage.HYBRID), 10));
+            stageReports.add(Evaluator.evaluate("混合 + 重排", cases,
+                    pipeline.scorer(Pipeline.Stage.RERANKED), 10));
+
+            List<String> meta = List.of(
+                    "语料：" + docs.size() + " 篇文档 / " + pipeline.chunks().size() + " 个块",
+                    "切分策略：" + pipeline.strategy(),
+                    "chunkSize：" + pipeline.chunkSize(),
+                    "评测用例：" + cases.size() + " 条（可答 "
+                            + stageReports.get(0).answerableCount() + " / 无答案 "
+                            + stageReports.get(0).noAnswerCount() + "）");
+
+            String html = HtmlReport.render("DocLens 体检报告", report, stageReports, meta);
+            HtmlReport.write(Paths.get(htmlOut), html);
+            System.out.println("HTML 报告已写入: " + htmlOut);
+        }
     }
 
     // ── ablate ──────────────────────────────────────────────────────────
@@ -215,8 +254,8 @@ public final class Cli {
         System.out.println();
         System.out.println("切分策略消融（chunkSize=" + chunkSize + "）");
         System.out.println("─".repeat(96));
-        System.out.printf("%-14s %8s %10s %10s %10s %10s%n",
-                "策略", "块数", "R@3", "R@5", "MRR@5", "NDCG@10");
+        System.out.printf("%s %8s %10s %10s %10s %10s%n",
+                Console.cell("策略", 14), "块数", "R@3", "R@5", "MRR@5", "NDCG@10");
         System.out.println("─".repeat(96));
 
         Evaluator.Report best = null;
@@ -227,8 +266,8 @@ public final class Cli {
             Pipeline pipeline = new Pipeline(docs, strategy, chunkSize, Math.min(80, chunkSize / 5), true);
             Evaluator.Report report = Evaluator.evaluate(strategy.name(), cases,
                     pipeline.scorer(Pipeline.Stage.RERANKED), 10);
-            System.out.printf("%-14s %8d %10s %10s %10s %10s%n",
-                    strategy.name(), pipeline.chunks().size(),
+            System.out.printf("%s %8d %10s %10s %10s %10s%n",
+                    Console.cell(strategy.name(), 14), pipeline.chunks().size(),
                     fmt(report.recallAt3()), fmt(report.recallAt5()),
                     fmt(report.mrrAt5()), fmt(report.ndcgAt10()));
             // 按 NDCG 选「综合最优」：它同时考虑召回与排序位置，比单看 Recall@5 稳健
@@ -261,7 +300,7 @@ public final class Cli {
         // chunkSize 扫描
         System.out.println("chunkSize 扫描（策略=" + bestStrategy + "）");
         System.out.println("─".repeat(96));
-        System.out.printf("%-12s %8s %10s %10s %10s%n", "chunkSize", "块数", "R@3", "R@5", "MRR@5");
+        System.out.printf("%s %8s %10s %10s %10s%n", Console.cell("chunkSize", 12), "块数", "R@3", "R@5", "MRR@5");
         System.out.println("─".repeat(96));
         for (int size : new int[]{200, 300, 400, 500, 800, 1000}) {
             Pipeline pipeline = new Pipeline(docs, bestStrategy, size, Math.min(80, size / 5), true);
@@ -349,10 +388,10 @@ public final class Cli {
         System.out.println();
         System.out.println("与默认权重对比");
         System.out.println("─".repeat(96));
-        System.out.printf("  %-22s %10s %10s %10s%n", "配置", "R@5", "MRR@5", "NDCG@10");
-        System.out.printf("  %-22s %10s %10s %10s%n", "默认权重",
+        System.out.printf("  %s %10s %10s %10s%n", Console.cell("配置", 22), "R@5", "MRR@5", "NDCG@10");
+        System.out.printf("  %s %10s %10s %10s%n", Console.cell("默认权重", 22),
                 fmt(defaultReport.recallAt5()), fmt(defaultReport.mrrAt5()), fmt(defaultReport.ndcgAt10()));
-        System.out.printf("  %-22s %10s %10s %10s%n", "最优权重",
+        System.out.printf("  %s %10s %10s %10s%n", Console.cell("最优权重", 22),
                 fmt(bestReport.recallAt5()), fmt(bestReport.mrrAt5()), fmt(bestReport.ndcgAt10()));
         System.out.println();
     }
@@ -362,6 +401,53 @@ public final class Cli {
                                                         Reranker.Weights weights) {
         return Evaluator.evaluate("tuned", cases,
                 pipeline.withRerankerWeights(weights).scorer(Pipeline.Stage.RERANKED), 10);
+    }
+
+    // ── demo ────────────────────────────────────────────────────────────
+    /**
+     * 生成演示用的终端记录，可选渲染为 PNG 图片。
+     *
+     * <p>用途是给 README 提供首屏展示图 —— 让人在点进仓库的第一眼就看到
+     * 工具跑起来的样子，而不是先读一堆文字说明。
+     */
+    private static void cmdDemo(Map<String, String> opts) throws IOException {
+        Path corpus = requirePath(opts, "corpus");
+        Path evalFile = requirePath(opts, "eval");
+        List<Document> docs = CorpusLoader.loadDocuments(corpus);
+        List<EvalCase> cases = CorpusLoader.loadEvalCases(evalFile);
+        Pipeline pipeline = buildPipeline(docs, opts);
+
+        List<String> lines = new ArrayList<>();
+        lines.add("$ java -jar doclens.jar eval --corpus ./corpus --eval ./eval/cases.tsv");
+        lines.addAll(Arrays.asList(evalReportText(docs, cases, pipeline).split("\n", -1)));
+
+        // 追加体检输出，展示「评测 + 归因」两步
+        Map<String, List<String>> sparse = pipeline.rankByStage(cases, Pipeline.Stage.SPARSE, 10);
+        Map<String, List<String>> hybrid = pipeline.rankByStage(cases, Pipeline.Stage.HYBRID, 10);
+        Map<String, List<String>> reranked = pipeline.rankByStage(cases, Pipeline.Stage.RERANKED, 10);
+        Map<String, Integer> chunkCounts = new LinkedHashMap<>();
+        for (Chunker.Strategy strategy : Chunker.Strategy.values()) {
+            int count = 0;
+            for (Document doc : docs) {
+                count += doc.chunk(new Chunker(pipeline.chunkSize(),
+                        Math.min(80, pipeline.chunkSize() / 5)), strategy).size();
+            }
+            chunkCounts.put(strategy.name(), count);
+        }
+        Diagnosis.Report diagnosis = Diagnosis.diagnose(cases, sparse, hybrid, reranked,
+                chunkCounts, pipeline.chunks());
+
+        lines.add("$ java -jar doclens.jar doctor --corpus ./corpus --eval ./eval/cases.tsv");
+        lines.addAll(Arrays.asList(Diagnosis.render(diagnosis).split("\n", -1)));
+
+        String png = opts.get("png");
+        if (png != null && !png.isBlank()) {
+            String title = opts.getOrDefault("title", "DocLens — 检索质量体检");
+            new TerminalImage(title).render(lines, Paths.get(png).toFile());
+            System.out.println("终端截图已生成: " + png);
+        } else {
+            lines.forEach(System.out::println);
+        }
     }
 
     // ── helpers ─────────────────────────────────────────────────────────
@@ -430,6 +516,7 @@ public final class Cli {
                   doctor    分段归因体检，定位链路瓶颈
                   ablate    切分策略与 chunkSize 消融对比
                   tune      重排权重网格搜索
+                  demo      生成演示用的终端记录（可渲染为 PNG）
 
                 通用选项:
                   --corpus <dir>      语料目录（必填）
@@ -444,17 +531,23 @@ public final class Cli {
                   --k <n>             返回条数（默认 5）
 
                 doctor 额外选项:
-                  --out <file>        把报告写入文件
+                  --out <file>        把报告写入文本文件
+                  --html <file>       把报告写成自包含的 HTML 页面
 
                 tune 额外选项:
                   --metric <name>     优化目标 ndcg|recall|mrr（默认 ndcg）
 
+                demo 额外选项:
+                  --png <file>        把终端记录渲染成 PNG 图片
+                  --title <text>      图片窗口标题
+
                 示例:
                   java -jar doclens.jar search --corpus ./corpus --query "如何配置重排权重" --k 5
                   java -jar doclens.jar eval --corpus ./corpus --eval ./eval/cases.tsv
-                  java -jar doclens.jar doctor --corpus ./corpus --eval ./eval/cases.tsv --out report.txt
+                  java -jar doclens.jar doctor --corpus ./corpus --eval ./eval/cases.tsv --html report.html
                   java -jar doclens.jar ablate --corpus ./corpus --eval ./eval/cases.tsv
                   java -jar doclens.jar tune --corpus ./corpus --eval ./eval/cases.tsv --metric ndcg
+                  java -jar doclens.jar demo --corpus ./corpus --eval ./eval/cases.tsv --png demo.png
                 """);
     }
 }
